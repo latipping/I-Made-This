@@ -33,9 +33,52 @@ a:where(.primary,.secondary) {
 .secondary:hover {background:#efe6ee}
 .export-field {margin-bottom:12px}
 #book-crafts {max-height:26vh; overflow:auto; border-block:1px solid var(--line)}
-.book-choice,.book-toggle {display:flex; align-items:center; gap:12px; padding:9px 0}
+.book-choice {display:flex; align-items:center; gap:12px; padding:9px 0}
+.pdf-options {
+  margin-top:20px;
+  padding:12px 14px 6px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--white);
+}
+.pdf-options h2 {font:700 .9375rem/1.4 var(--sans); letter-spacing:normal}
+.book-toggle {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-height:44px;
+  cursor:pointer;
+}
+.book-toggle input {position:absolute; width:1px; height:1px; opacity:0}
+.switch-track {
+  flex:none;
+  width:44px;
+  height:26px;
+  padding:3px;
+  border-radius:999px;
+  background:var(--muted);
+}
+.switch-track::before {
+  content:"";
+  display:block;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:white;
+}
+.book-toggle input:checked + .switch-track {background:var(--plum)}
+.book-toggle input:checked + .switch-track::before {transform:translateX(18px)}
+.book-toggle input:focus-visible + .switch-track {outline:3px solid #9972a1;outline-offset:3px}
+@media(forced-colors:active) {
+  .switch-track {forced-color-adjust:none;background:GrayText}
+  .switch-track::before {background:Canvas}
+  .book-toggle input:checked + .switch-track {background:Highlight}
+  .book-toggle input:focus-visible + .switch-track {outline-color:Highlight}
+}
 .book-choice + .book-choice {border-top:1px solid var(--line)}
-.book-choice input,.book-toggle input {flex:none; width:20px; height:20px; accent-color:var(--plum)}
+.book-choice input {flex:none; width:20px; height:20px; accent-color:var(--plum)}
 .book-choice span {overflow-wrap:anywhere}
 .book-choice small {display:block}
 #book-count,#book-status {margin:8px 0; color:var(--muted)}
