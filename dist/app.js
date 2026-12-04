@@ -72,7 +72,7 @@ function render() {
   const query = search.value.trim().toLocaleLowerCase();
   const visible = records.filter((craft) =>
     (!filter.value || craft.type === filter.value) &&
-    [craft.title, craft.recipient].some((value) => value.toLocaleLowerCase().includes(query))
+    [craft.title, craft.recipient, craft.notes || ""].some((value) => value.toLocaleLowerCase().includes(query))
   );
   visible.sort((a, b) => {
     if (sort.value === "title") return a.title.localeCompare(b.title);
@@ -139,6 +139,7 @@ function showCraft(craft) {
   }
   content.append(element("p", craft.type, "tag"));
   if (craft.recipient) content.append(element("p", "Made for " + craft.recipient));
+  if (craft.notes) content.append(element("p", craft.notes, "craft-notes"));
   if (craft.link) {
     const link = element("a", "Open saved link");
     link.href = safeLink(craft.link);
@@ -180,7 +181,7 @@ function openEditor(craft) {
   find("#form-error").hidden = true;
   find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
   draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
-  for (const key of ["title", "type", "recipient", "link"]) fields[key].value = draft[key] || "";
+  for (const key of ["title", "type", "recipient", "notes", "link"]) fields[key].value = draft[key] || "";
   renderAttachments();
   editor.showModal();
   fields.title.focus();
@@ -249,6 +250,7 @@ form.addEventListener("submit", async (event) => {
       title,
       type: fields.type.value,
       recipient: fields.recipient.value.trim(),
+      notes: fields.notes.value.trim(),
       link,
       photo,
       files: [...draft.files, ...fields.files.files]
@@ -339,13 +341,13 @@ find("#backup-file").addEventListener("change", async (event) => {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== "I made this" || data.version !== 1 || !Array.isArray(data.crafts)) throw Error();
-    const crafts = data.crafts.map(({ id, title, type, recipient, link, created, photo, files }) => {
+    const crafts = data.crafts.map(({ id, title, type, recipient, notes = "", link, created, photo, files }) => {
       if (typeof id !== "string" || !id || typeof title !== "string" || !title.trim() ||
-          !types.includes(type) || typeof recipient !== "string" || typeof link !== "string" ||
+          !types.includes(type) || typeof recipient !== "string" || typeof notes !== "string" || typeof link !== "string" ||
           !Number.isFinite(created) || !Array.isArray(files)) throw Error();
       const image = photo ? decode(photo) : null;
       if (image && !image.type.startsWith("image/")) throw Error();
-      return { id, title, type, recipient, link: safeLink(link), created, photo: image, files: files.map(decode) };
+      return { id, title, type, recipient, notes, link: safeLink(link), created, photo: image, files: files.map(decode) };
     });
     let added = 0;
     await transact("readwrite", (store) => {
