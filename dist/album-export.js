@@ -1,7 +1,7 @@
 "use strict";
 
 {
-  const dialog = find("#album-export");
+  const stage = find("#book-stage");
   const title = find("#book-title");
   const type = find("#book-filter");
   const list = find("#book-crafts");
@@ -42,7 +42,8 @@
   }
 
   function renderSelection() {
-    visible = records.filter((craft) => !type.value || craft.type === type.value)
+    visible = records.filter((craft) => (!type.value || craft.type === type.value) &&
+      (!stage.value || stageOf(craft) === stage.value))
       .sort((first, second) => second.created - first.created);
     list.replaceChildren();
     for (const craft of visible) {
@@ -57,24 +58,25 @@
         updateControls();
       });
       const description = element("span", craft.title);
-      description.append(element("small", craft.type + (craft.recipient ? " · For " + craft.recipient : "")));
+      description.append(element("small", craft.type + (stage.value ? "" : " · " + (stageOf(craft) === "planned" ? "Planned" : "Done")) + (craft.recipient ? " · For " + craft.recipient : "")));
       label.append(checkbox, description);
       list.append(label);
     }
-    if (!visible.length) list.append(element("p", records.length ? "No crafts match this type." : "Add a craft to make your first album."));
+    if (!visible.length) list.append(element("p", records.length ? "No crafts match these filters." : "Add a craft to make your first album."));
     updateControls();
   }
 
-  find("#album-export-open").addEventListener("click", () => {
+  function resetSelection() {
     selected.clear();
     for (const craft of records) selected.add(craft.id);
-    type.value = filter.value;
     clearPDF();
     renderSelection();
-    dialog.showModal();
-  });
+  }
 
-  type.addEventListener("change", () => {
+  document.addEventListener("crafts-updated", resetSelection);
+  renderSelection();
+
+  for (const control of [type, stage]) control.addEventListener("change", () => {
     clearPDF();
     renderSelection();
   });
@@ -139,7 +141,10 @@
     }
   });
 
-  dialog.addEventListener("close", () => {
-    if (!dialog.open) clearPDF();
+  window.addEventListener("hashchange", () => {
+    if (activePage() !== "export-album" && generation) {
+      clearPDF();
+      updateControls();
+    }
   });
 }

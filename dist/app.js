@@ -19,6 +19,27 @@ let current;
 let draft;
 let noticeTimer;
 
+function stageOf(craft) {
+  return craft.stage === "planned" ? "planned" : "done";
+}
+
+function activePage() {
+  const page = location.hash.slice(1);
+  return ["planned", "export-album"].includes(page) ? page : "done";
+}
+
+function renderPage() {
+  const page = activePage();
+  find("#album").hidden = page === "export-album";
+  find("#album-export").hidden = page !== "export-album";
+  for (const link of document.querySelectorAll(".tabs a")) {
+    if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  render();
+}
+
+
 for (const type of types) {
   filter.add(new Option(type, type));
   fields.type.add(new Option(type, type));
@@ -70,7 +91,11 @@ function button(label, className, action) {
 
 function render() {
   const query = search.value.trim().toLocaleLowerCase();
-  const visible = records.filter((craft) =>
+  const page = activePage();
+  const planned = page === "planned";
+  const collection = records.filter((craft) => stageOf(craft) === page);
+  find("#album-title").textContent = planned ? "Planned crafts" : "Done crafts";
+  const visible = collection.filter((craft) =>
     (!filter.value || craft.type === filter.value) &&
     [craft.title, craft.recipient, craft.notes || ""].some((value) => value.toLocaleLowerCase().includes(query))
   );
@@ -82,7 +107,10 @@ function render() {
   clearUrls(cards);
   cards.replaceChildren();
   for (const craft of visible) {
-    const card = button("", "card", () => showCraft(craft));
+    const card = element("article", "", "card");
+    const open = button("", "card-open", () => showCraft(craft));
+    const edit = button("Edit", "subtle card-edit", () => openEditor(craft));
+    edit.setAttribute("aria-label", "Edit " + craft.title);
     const photo = element(craft.photo ? "img" : "span", craft.photo ? "" : "✿", craft.photo ? "" : "placeholder");
     if (craft.photo) {
       photo.src = urlFor(craft.photo, cards);
@@ -94,25 +122,27 @@ function render() {
     const body = element("span", "", "card-body");
     body.append(element("span", craft.type, "tag"), element("span", craft.title, "card-title"));
     if (craft.recipient) body.append(element("span", "For " + craft.recipient, "recipient"));
-    card.append(photo, body);
+    open.append(photo, body);
+    card.append(open, edit);
     cards.append(card);
   }
 
-  const isEmpty = records.length === 0;
-  find("#count").textContent = visible.length === records.length
-    ? records.length + (records.length === 1 ? " craft" : " crafts")
-    : visible.length + " of " + records.length + " crafts";
+  const isEmpty = collection.length === 0;
+  find("#count").textContent = visible.length === collection.length
+    ? collection.length + (collection.length === 1 ? " craft" : " crafts")
+    : visible.length + " of " + collection.length + " crafts";
   find("#empty").hidden = visible.length > 0;
-  find("#empty-title").textContent = isEmpty ? "Every album starts with one make" : "No matching crafts";
-  find("#empty-copy").textContent = isEmpty
-    ? "Pick a favourite creation and give it a little page of its own."
-    : "Try a different search or craft type.";
-  find("#empty-action").hidden = !isEmpty;
+  find("#empty-title").textContent = isEmpty
+    ? (planned ? "No planned crafts yet" : "No finished crafts yet")
+    : "No matching crafts";
+  find("#empty-copy").hidden = isEmpty;
+  find("#empty-copy").textContent = "Try a different search or craft type.";
 }
 
 async function refresh() {
   records = await transact("readonly", (store) => store.getAll());
   render();
+  document.dispatchEvent(new Event("crafts-updated"));
 }
 
 function notify(message) {
@@ -129,7 +159,9 @@ function showCraft(craft) {
   const header = element("div", "", "dialog-top");
   const close = button("×", "close", () => detail.close());
   close.setAttribute("aria-label", "Close");
-  header.append(element("h2", craft.title), close);
+  const title = element("h2", craft.title);
+  title.id = "detail-title";
+  header.append(title, close);
   content.replaceChildren(header);
   if (craft.photo) {
     const photo = element("img", "", "detail-photo");
@@ -137,8 +169,9 @@ function showCraft(craft) {
     photo.alt = craft.title;
     content.append(photo);
   }
-  content.append(element("p", craft.type, "tag"));
-  if (craft.recipient) content.append(element("p", "Made for " + craft.recipient));
+  const planned = stageOf(craft) === "planned";
+  content.append(element("p", craft.type + " · " + (planned ? "Planned" : "Done"), "tag"));
+  if (craft.recipient) content.append(element("p", (planned ? "For " : "Made for ") + craft.recipient));
   if (craft.notes) content.append(element("p", craft.notes, "craft-notes"));
   if (craft.link) {
     const link = element("a", "Open saved link");
@@ -168,8 +201,8 @@ function showCraft(craft) {
       confirmDelete.showModal();
     }),
     button("Edit craft", "primary", () => {
+      detail.addEventListener("close", () => openEditor(craft), { once: true });
       detail.close();
-      openEditor(craft);
     })
   );
   content.append(actions);
@@ -181,6 +214,7 @@ function openEditor(craft) {
   find("#form-error").hidden = true;
   find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
   draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
+  fields.stage.value = craft ? stageOf(craft) : (activePage() === "planned" ? "planned" : "done");
   for (const key of ["title", "type", "recipient", "notes", "link"]) fields[key].value = draft[key] || "";
   renderAttachments();
   editor.showModal();
@@ -244,11 +278,13 @@ form.addEventListener("submit", async (event) => {
       throw Error("Enter a valid web address for the link.");
     }
     const editing = Boolean(draft.id);
+    const stage = fields.stage.value;
     await transact("readwrite", (store) => store.put({
       id: draft.id || crypto.randomUUID(),
       created: draft.created || Date.now(),
       title,
       type: fields.type.value,
+      stage,
       recipient: fields.recipient.value.trim(),
       notes: fields.notes.value.trim(),
       link,
@@ -256,6 +292,10 @@ form.addEventListener("submit", async (event) => {
       files: [...draft.files, ...fields.files.files]
     }));
     editor.close();
+    if (stage !== activePage()) {
+      search.value = filter.value = "";
+      location.hash = stage;
+    }
     await refresh();
     notify(editing ? "Craft updated" : "Craft added to your album");
   } catch (problem) {
@@ -341,13 +381,13 @@ find("#backup-file").addEventListener("change", async (event) => {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== "I made this" || data.version !== 1 || !Array.isArray(data.crafts)) throw Error();
-    const crafts = data.crafts.map(({ id, title, type, recipient, notes = "", link, created, photo, files }) => {
+    const crafts = data.crafts.map(({ id, title, type, recipient, notes = "", stage = "done", link, created, photo, files }) => {
       if (typeof id !== "string" || !id || typeof title !== "string" || !title.trim() ||
-          !types.includes(type) || typeof recipient !== "string" || typeof notes !== "string" || typeof link !== "string" ||
+          !types.includes(type) || !["done", "planned"].includes(stage) || typeof recipient !== "string" || typeof notes !== "string" || typeof link !== "string" ||
           !Number.isFinite(created) || !Array.isArray(files)) throw Error();
       const image = photo ? decode(photo) : null;
       if (image && !image.type.startsWith("image/")) throw Error();
-      return { id, title, type, recipient, notes, link: safeLink(link), created, photo: image, files: files.map(decode) };
+      return { id, title, type, stage, recipient, notes, link: safeLink(link), created, photo: image, files: files.map(decode) };
     });
     let added = 0;
     await transact("readwrite", (store) => {
@@ -381,4 +421,9 @@ for (const dialog of [editor, detail]) dialog.addEventListener("close", () => {
 search.addEventListener("input", render);
 filter.addEventListener("change", render);
 sort.addEventListener("change", render);
+window.addEventListener("hashchange", () => {
+  search.value = filter.value = "";
+  renderPage();
+});
+renderPage();
 refresh().catch(() => notify("Your album couldn’t open. Check that this browser allows local storage."));
