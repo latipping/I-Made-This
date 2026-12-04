@@ -179,7 +179,7 @@ const CraftAlbumPDF = (() => {
 
       for (const craft of crafts) {
         start();
-        await block((craft.type + (stageOf(craft) === "planned" ? " · Planned" : "")).toLocaleUpperCase(), { font: "bold 11px Arial", colour: plum });
+        await block((craft.type + (stageOf(craft) === "done" ? "" : " · " + stages[stageOf(craft)].label)).toLocaleUpperCase(), { font: "bold 11px Arial", colour: plum });
         await block(craft.title, { font: "bold 30px Georgia", step: 37, colour: plum });
         if (craft.recipient) await block("Made for " + craft.recipient, { colour: muted });
         if (photos && craft.photo) {

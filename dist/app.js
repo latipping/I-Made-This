@@ -19,14 +19,19 @@ let albumLoaded = false;
 let current;
 let draft;
 let noticeTimer;
+const stages = {
+  "in-progress": { label: "Work in Progress", heading: "Work in Progress", empty: "No crafts in progress yet" },
+  planned: { label: "Planned", heading: "Planned crafts", empty: "No planned crafts yet" },
+  done: { label: "Done", heading: "Done crafts", empty: "No finished crafts yet" }
+};
 
 function stageOf(craft) {
-  return craft.stage === "planned" ? "planned" : "done";
+  return Object.hasOwn(stages, craft.stage) ? craft.stage : "done";
 }
 
 function activePage() {
   const page = location.hash.slice(1);
-  return ["planned", "export-album"].includes(page) ? page : "done";
+  return page === "export-album" || Object.hasOwn(stages, page) ? page : "in-progress";
 }
 
 function renderPage() {
@@ -93,8 +98,8 @@ function button(label, className, action) {
 function render() {
   const query = search.value.trim().toLocaleLowerCase();
   const page = activePage();
-  const planned = page === "planned";
-  find("#album-title").textContent = planned ? "Planned crafts" : "Done crafts";
+  if (page === "export-album") return;
+  find("#album-title").textContent = stages[page].heading;
   if (!albumLoaded) return;
   const collection = records.filter((craft) => stageOf(craft) === page);
   const visible = collection.filter((craft) =>
@@ -135,7 +140,7 @@ function render() {
     : visible.length + " of " + collection.length + " crafts";
   find("#empty").hidden = visible.length > 0;
   find("#empty-title").textContent = isEmpty
-    ? (planned ? "No planned crafts yet" : "No finished crafts yet")
+    ? stages[page].empty
     : "No matching crafts";
   find("#empty-copy").hidden = isEmpty;
   find("#empty-copy").textContent = "Try a different search or craft type.";
@@ -173,9 +178,9 @@ function showCraft(craft) {
     photo.alt = craft.title;
     content.append(photo);
   }
-  const planned = stageOf(craft) === "planned";
-  content.append(element("p", craft.type + " · " + (planned ? "Planned" : "Done"), "tag"));
-  if (craft.recipient) content.append(element("p", (planned ? "For " : "Made for ") + craft.recipient));
+  const stage = stageOf(craft);
+  content.append(element("p", craft.type + " · " + stages[stage].label, "tag"));
+  if (craft.recipient) content.append(element("p", (stage === "done" ? "Made for " : "For ") + craft.recipient));
   if (craft.notes) content.append(element("p", craft.notes, "craft-notes"));
   if (craft.link) {
     const link = element("a", "Open saved link");
@@ -218,7 +223,7 @@ function openEditor(craft) {
   find("#form-error").hidden = true;
   find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
   draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
-  fields.stage.value = craft ? stageOf(craft) : (activePage() === "planned" ? "planned" : "done");
+  fields.stage.value = craft ? stageOf(craft) : (activePage() === "export-album" ? "in-progress" : activePage());
   for (const key of ["title", "type", "recipient", "notes", "link"]) fields[key].value = draft[key] || "";
   renderAttachments();
   editor.showModal();
@@ -314,7 +319,7 @@ form.addEventListener("submit", async (event) => {
   if (savedStage !== activePage()) location.hash = savedStage;
   try {
     await refresh();
-    notify("Craft saved in " + (savedStage === "planned" ? "Planned" : "Done"));
+    notify("Craft saved in " + stages[savedStage].label);
   } catch {
     showStorageError("Your craft was saved, but the album couldn’t refresh. Reload this page to see it.");
   }
@@ -431,7 +436,7 @@ find("#backup-file").addEventListener("change", async (event) => {
     if (data.app !== "I made this" || data.version !== 1 || !Array.isArray(data.crafts)) throw Error();
     const crafts = data.crafts.map(({ id, title, type, recipient, notes = "", stage = "done", link, created, photo, files }) => {
       if (typeof id !== "string" || !id || typeof title !== "string" || !title.trim() ||
-          !types.includes(type) || !["done", "planned"].includes(stage) || typeof recipient !== "string" || typeof notes !== "string" || typeof link !== "string" ||
+          !types.includes(type) || !Object.hasOwn(stages, stage) || typeof recipient !== "string" || typeof notes !== "string" || typeof link !== "string" ||
           !Number.isFinite(created) || !Array.isArray(files)) throw Error();
       const image = photo ? decode(photo) : null;
       if (image && !image.type.startsWith("image/")) throw Error();
@@ -472,6 +477,7 @@ sort.addEventListener("change", render);
 window.addEventListener("hashchange", () => {
   search.value = filter.value = "";
   renderPage();
+  window.scrollTo(0, 0);
 });
 renderPage();
 refresh().catch(() => showStorageError("The album couldn’t load from this browser. Reload the page and check that website storage is allowed."));

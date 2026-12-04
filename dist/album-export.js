@@ -58,7 +58,7 @@
         updateControls();
       });
       const description = element("span", craft.title);
-      description.append(element("small", craft.type + (stage.value ? "" : " · " + (stageOf(craft) === "planned" ? "Planned" : "Done")) + (craft.recipient ? " · For " + craft.recipient : "")));
+      description.append(element("small", craft.type + (stage.value ? "" : " · " + stages[stageOf(craft)].label) + (craft.recipient ? " · For " + craft.recipient : "")));
       label.append(checkbox, description);
       list.append(label);
     }

@@ -28,23 +28,36 @@ dialog{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflo
 .craft-notes {white-space:pre-wrap; overflow-wrap:anywhere}
 textarea {resize:vertical}
 button:disabled {opacity:.55; cursor:default}
+body {padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .tabs {
+  position:fixed;
+  z-index:1;
+  inset:auto 0 0;
+  padding:4px max(12px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background:var(--white);
+  border-top:1px solid var(--line);
+  box-shadow:0 -3px 18px #2d25300b;
+}
+.tab-bar {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; max-width:550px; margin:auto}
+.tabs a,.tabs button {
   display:flex;
+  flex-direction:column;
   align-items:center;
-  gap:8px;
-  padding-block:8px;
-  border-bottom:1px solid var(--line);
-}
-.tabs a {
-  display:grid;
-  place-items:center;
-  min-height:44px;
-  min-width:84px;
-  border-radius:8px;
+  justify-content:center;
+  gap:3px;
+  min-height:60px;
+  padding:3px 2px;
+  border-radius:10px;
+  background:transparent;
+  color:var(--plum);
+  font:700 .8125rem/1.13 var(--sans);
+  text-align:center;
   text-decoration:none;
-  font-weight:700;
 }
-.tabs a:hover,.tabs a[aria-current=page] {background:#ede2ec}
+.tabs a:hover,.tabs a[aria-current=page],.tabs button:hover {background:#ede2ec}
+.tab-icon {display:grid; place-items:center; font:600 21px/1 var(--sans); width:28px; height:26px}
+.tab-add .tab-icon {border-radius:50%; background:var(--plum); color:white; width:32px; height:32px; font-size:24px}
+#toast {bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
 .settings-button {display:flex; align-items:center; gap:7px; padding-inline:9px}
 .settings-button span {font-size:20px; line-height:1}
 .album-toolbar {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
@@ -57,10 +70,6 @@ button:disabled {opacity:.55; cursor:default}
 .card {display:flex; flex-direction:column; justify-content:space-between}
 .card-open {width:100%; min-width:0; border:0; padding:0; background:transparent; color:inherit; text-align:left}
 .card-edit {align-self:end; margin:0 8px 6px; padding-inline:12px}
-@media(max-width:465px) {
-  .tabs a {flex:1; min-width:0}
-  .album-toolbar .add {padding-inline:10px; font-size:.9rem}
-}
 
 .selection-top {display:flex; align-items:center; justify-content:space-between; gap:8px}
 .storage-error {background:#f7e5e7;color:#782b37;border:1px solid #e8c3ca;border-radius:8px;padding:12px 14px}
