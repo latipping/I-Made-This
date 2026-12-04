@@ -6,6 +6,7 @@ const editor = find("#editor");
 const detail = find("#detail");
 const backup = find("#backup");
 const confirmDelete = find("#confirm");
+const editorDelete = find("#editor-delete");
 const form = find("#craft-form");
 const fields = form.elements;
 const cards = find("#cards");
@@ -130,7 +131,7 @@ function render() {
       photo.setAttribute("aria-hidden", "true");
     }
     const body = element("span", "", "card-body");
-    body.append(element("span", craft.type, "tag"), element("span", craft.title, "card-title"));
+    body.append(element("span", craft.title, "card-title"), element("span", "Craft type: " + craft.type, "tag"));
     if (craft.recipient) body.append(element("span", "For " + craft.recipient, "recipient"));
     open.append(photo, body);
     const actions = element("div", "", "card-actions");
@@ -183,7 +184,7 @@ function showCraft(craft) {
     content.append(photo);
   }
   const stage = stageOf(craft);
-  content.append(element("p", craft.type + " · " + stages[stage].label, "tag"));
+  content.append(element("p", "Craft type: " + craft.type + " · " + stages[stage].label, "tag"));
   if (craft.recipient) content.append(element("p", (stage === "done" ? "Made for " : "For ") + craft.recipient));
   if (craft.notes) content.append(element("p", craft.notes, "craft-notes"));
   if (craft.link) {
@@ -210,7 +211,7 @@ function showCraft(craft) {
   const actions = element("div", "", "actions");
   actions.append(
     button("Delete", "danger", () => askToDelete(craft)),
-    button("Edit craft", "primary", () => {
+    button("Edit project", "primary", () => {
       detail.addEventListener("close", () => openEditor(craft), { once: true });
       detail.close();
     })
@@ -222,7 +223,8 @@ function showCraft(craft) {
 function openEditor(craft) {
   form.reset();
   find("#form-error").hidden = true;
-  find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
+  find("#editor-title").textContent = craft ? "Edit project" : "Add a project";
+  editorDelete.hidden = !craft;
   draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
   const page = activePage();
   const defaultStage = page === "planned" || page === "done" ? page : "in-progress";
@@ -281,7 +283,7 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     const title = fields.title.value.trim();
-    if (!title) throw Error("Enter a title for your craft.");
+    if (!title) throw Error("Enter a name for your project.");
     const photo = fields.photo.files[0] || draft.photo;
     if (photo && !photo.type.startsWith("image/")) throw Error("Choose an image for the photo.");
     let link;
@@ -328,6 +330,8 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+editorDelete.addEventListener("click", () => askToDelete(draft));
+
 function askToDelete(craft) {
   craftToDelete = craft;
   find("#delete-description").textContent =
@@ -347,17 +351,18 @@ find("#delete").addEventListener("click", async (event) => {
   try {
     await transact("readwrite", (store) => store.delete(craftToDelete.id));
   } catch {
-    find("#delete-status").textContent = "The craft couldn’t be deleted. Please try again.";
+    find("#delete-status").textContent = "The project couldn’t be deleted. Please try again.";
     return;
   } finally {
     control.disabled = cancel.disabled = false;
   }
 
   confirmDelete.close();
+  if (editor.open) editor.close();
   if (detail.open) detail.close();
   try {
     await refresh();
-    notify("Craft deleted");
+    notify("Project deleted");
   } catch {
     showStorageError("The craft was deleted, but the album couldn’t refresh. Reload this page to update the list.");
   }
