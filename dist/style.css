@@ -136,9 +136,9 @@ body {padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #toast {bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
 .settings-button {display:flex; align-items:center; gap:7px; padding-inline:9px}
 .settings-button span {font-size:20px; line-height:1}
-.album-toolbar {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
+.album-toolbar {display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px}
 .album-toolbar h1,.export-panel h1 {font:700 clamp(25px,5vw,34px)/1.15 var(--sans); letter-spacing:-.035em; margin:0}
-.album-toolbar .add {white-space:nowrap}
+.album-toolbar .add {flex:none;white-space:nowrap}
 .album-toolbar #count {margin-top:4px}
 #album,.export-panel {margin:24px 0 32px}
 .export-panel {max-width:620px}
