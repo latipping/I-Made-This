@@ -16,7 +16,7 @@ const cardUrls = [];
 const dialogUrls = new Map();
 let records = [];
 let albumLoaded = false;
-let current;
+let craftToDelete;
 let draft;
 let noticeTimer;
 const stages = {
@@ -117,7 +117,9 @@ function render() {
   for (const craft of visible) {
     const card = element("article", "", "card");
     const open = button("", "card-open", () => showCraft(craft));
-    const edit = button("Edit", "subtle card-edit", () => openEditor(craft));
+    const edit = button("Edit", "subtle", () => openEditor(craft));
+    const remove = button("Delete", "subtle card-delete", () => askToDelete(craft));
+    remove.setAttribute("aria-label", "Delete " + craft.title);
     edit.setAttribute("aria-label", "Edit " + craft.title);
     const photo = element(craft.photo ? "img" : "span", craft.photo ? "" : "✿", craft.photo ? "" : "placeholder");
     if (craft.photo) {
@@ -131,7 +133,9 @@ function render() {
     body.append(element("span", craft.type, "tag"), element("span", craft.title, "card-title"));
     if (craft.recipient) body.append(element("span", "For " + craft.recipient, "recipient"));
     open.append(photo, body);
-    card.append(open, edit);
+    const actions = element("div", "", "card-actions");
+    actions.append(edit, remove);
+    card.append(open, actions);
     cards.append(card);
   }
 
@@ -164,7 +168,6 @@ function notify(message) {
 }
 
 function showCraft(craft) {
-  current = craft;
   const content = find("#detail-content");
   const header = element("div", "", "dialog-top");
   const close = button("×", "close", () => detail.close());
@@ -206,10 +209,7 @@ function showCraft(craft) {
   }
   const actions = element("div", "", "actions");
   actions.append(
-    button("Delete", "danger", () => {
-      find("#delete-status").textContent = "";
-      confirmDelete.showModal();
-    }),
+    button("Delete", "danger", () => askToDelete(craft)),
     button("Edit craft", "primary", () => {
       detail.addEventListener("close", () => openEditor(craft), { once: true });
       detail.close();
@@ -328,19 +328,38 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+function askToDelete(craft) {
+  craftToDelete = craft;
+  find("#delete-description").textContent =
+    "“" + craft.title + "” and any photo or attached files will be permanently removed from your album.";
+  find("#delete-status").textContent = "";
+  confirmDelete.showModal();
+}
+
+confirmDelete.addEventListener("cancel", (event) => {
+  if (find("#delete").disabled) event.preventDefault();
+});
+
 find("#delete").addEventListener("click", async (event) => {
   const control = event.currentTarget;
-  control.disabled = true;
+  const cancel = find("#cancel-delete");
+  control.disabled = cancel.disabled = true;
   try {
-    await transact("readwrite", (store) => store.delete(current.id));
-    confirmDelete.close();
-    detail.close();
+    await transact("readwrite", (store) => store.delete(craftToDelete.id));
+  } catch {
+    find("#delete-status").textContent = "The craft couldn’t be deleted. Please try again.";
+    return;
+  } finally {
+    control.disabled = cancel.disabled = false;
+  }
+
+  confirmDelete.close();
+  if (detail.open) detail.close();
+  try {
     await refresh();
     notify("Craft deleted");
   } catch {
-    find("#delete-status").textContent = "The craft couldn’t be deleted. Please try again.";
-  } finally {
-    control.disabled = false;
+    showStorageError("The craft was deleted, but the album couldn’t refresh. Reload this page to update the list.");
   }
 });
 

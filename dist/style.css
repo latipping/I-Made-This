@@ -103,7 +103,10 @@ body {padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .export-panel h1 {margin-bottom:19px}
 .card {display:flex; flex-direction:column; justify-content:space-between}
 .card-open {display:block;border-radius:0;width:100%; min-width:0; border:0; padding:0; background:transparent; color:inherit; text-align:left}
-.card-edit {align-self:end; margin:0 8px 6px; padding-inline:12px}
+.card-actions {display:flex; flex-wrap:wrap; justify-content:flex-end; gap:2px; padding:0 6px 6px}
+.card-actions button {padding-inline:8px}
+.card-delete {color:#8b3440}
+.card-delete:hover {background:#f7e5e7}
 
 .selection-top {display:flex; align-items:center; justify-content:space-between; gap:8px}
 .storage-error {background:#f7e5e7;color:#782b37;border:1px solid #e8c3ca;border-radius:8px;padding:12px 14px}
