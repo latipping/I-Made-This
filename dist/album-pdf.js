@@ -161,11 +161,11 @@ const CraftAlbumPDF = (() => {
       context.strokeRect(26, 26, width - 52, height - 52);
       text("I MADE THIS", 62, 165, "bold 15px Arial", "#eddaea");
       let titleSize = 46;
-      let titleFont = "bold " + titleSize + "px Georgia";
+      let titleFont = "bold " + titleSize + "px Arial";
       let titleLines = wrap(title, titleFont, width - 124);
       while (titleLines.length > 6) {
         titleSize -= 2;
-        titleFont = "bold " + titleSize + "px Georgia";
+        titleFont = "bold " + titleSize + "px Arial";
         titleLines = wrap(title, titleFont, width - 124);
       }
       let titleY = 228;
@@ -180,7 +180,7 @@ const CraftAlbumPDF = (() => {
       for (const craft of crafts) {
         start();
         await block((craft.type + (stageOf(craft) === "done" ? "" : " · " + stages[stageOf(craft)].label)).toLocaleUpperCase(), { font: "bold 11px Arial", colour: plum });
-        await block(craft.title, { font: "bold 30px Georgia", step: 37, colour: plum });
+        await block(craft.title, { font: "bold 30px Arial", step: 37, colour: plum });
         if (craft.recipient) await block("Made for " + craft.recipient, { colour: muted });
         if (photos && craft.photo) {
           const photo = await loadPhoto(craft.photo);
