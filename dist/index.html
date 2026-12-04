@@ -10,7 +10,7 @@
 <meta name="description" content="An album for your handmade projects.">
 <title>I made this · My project album</title>
 <link rel="stylesheet" href="style.css?v=14">
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=15" defer></script>
 <script src="album-pdf.js?v=13" defer></script>
 <script src="album-export.js?v=12" defer></script>
 </head>
@@ -63,7 +63,7 @@
 <form id="craft-form">
 <div class="dialog-top"><h2 id="editor-title">Add a project</h2><button type="button" class="close" aria-label="Close">×</button></div>
 <label>Project name <input name="title" required maxlength="120" placeholder="e.g. Lavender jumper"></label>
-<div class="columns"><label>Craft type <select name="type" aria-label="Craft type" required><option value="">Choose a craft type</option></select></label><label>Recipient <input name="recipient" maxlength="120" placeholder="e.g. Mum"></label></div>
+<div class="columns"><label>Craft type <select name="type" aria-label="Craft type" required><option value="">Choose a craft type</option></select></label><label>Recipient <input name="recipient" maxlength="120"></label></div>
 <label>Status <select name="stage" aria-label="Project status"><option value="in-progress">Work in Progress</option><option value="done">Done</option><option value="planned">Planned</option><option value="discarded">Discarded</option></select></label>
 <label>Photo <input name="photo" type="file" accept="image/*"></label>
 <div id="existing-photo"></div>
