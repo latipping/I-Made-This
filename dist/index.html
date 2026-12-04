@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf7f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="A little album for the things you make.">
+<title>I made this · My craft album</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="shell topline">
+<a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✿</span><span>I made this</span></a>
+<nav aria-label="Album"><button class="subtle" id="backup-open">Album backup</button><button class="primary add">＋ <span>Add a craft</span></button></nav>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="welcome">
+<div class="hero-copy"><p class="eyebrow">A LITTLE ALBUM OF HANDMADE THINGS</p><h1 id="welcome">I made <em>this.</em></h1><p>A place for everything you’ve made, and the people you made it for.</p><a class="hero-link" href="#album">Explore my album <span aria-hidden="true">⌄</span></a></div>
+<div class="hero-art" role="img" aria-label="Hand-knitted wool, knitting needles and balls of yarn"></div>
+</section>
+<section id="album" aria-labelledby="album-title">
+<div class="section-top"><div><p class="eyebrow">THE COLLECTION</p><h2 id="album-title">My craft album</h2></div><p id="count" aria-live="polite"></p></div>
+<div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search title or recipient…" aria-label="Search title or recipient"></label><select id="filter" aria-label="Filter by craft type"><option value="">All craft types</option></select><select id="sort" aria-label="Sort crafts"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select></div>
+<div id="cards" class="cards"></div>
+<div class="empty" id="empty" hidden><span class="empty-icon" aria-hidden="true">✿</span><h3 id="empty-title">Every album starts with one make</h3><p id="empty-copy">Pick a favourite creation and give it a little page of its own.</p><button id="empty-action" class="primary add">＋ Add your first craft</button></div>
+</section>
+</main>
+<footer class="shell"><span>Made with love, for Mum <span aria-hidden="true">♥</span></span><span>Christmas 2026</span></footer>
+<p id="toast" role="status" hidden></p>
+<dialog id="editor">
+<form id="craft-form">
+<div class="dialog-top"><h2 id="editor-title">Add a craft</h2><button type="button" class="close" aria-label="Close">×</button></div>
+<label>Craft title <input name="title" required maxlength="120" placeholder="e.g. The lavender scarf"></label>
+<div class="columns"><label>Craft type <select name="type" required><option value="">Choose a craft type</option></select></label><label>Recipient <input name="recipient" maxlength="120" placeholder="e.g. Louise, or myself"></label></div>
+<label>Photo <input name="photo" type="file" accept="image/*"></label>
+<div id="existing-photo"></div>
+<label>Link <input name="link" inputmode="url" maxlength="2048" placeholder="https://…"></label>
+<label>Files <input name="files" type="file" multiple><small>Patterns, instructions, 3D models or any other files.</small></label>
+<div id="existing-files"></div>
+<p id="form-error" class="error" role="alert" hidden></p>
+<div class="actions"><button type="button" class="subtle close">Cancel</button><button class="primary" type="submit">Save craft</button></div>
+</form>
+</dialog>
+<dialog id="detail"><div id="detail-content"></div></dialog>
+<dialog id="backup"><div class="dialog-top"><h2>Album backup</h2><button type="button" class="close" aria-label="Close">×</button></div><p>Your crafts, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device.</p><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
+<dialog id="confirm"><div class="dialog-top"><h2>Delete this craft?</h2></div><p>Its photo and attached files will be removed from your album.</p><div class="actions"><button class="subtle close">Cancel</button><button class="danger" id="delete">Delete craft</button></div><p id="delete-status" role="alert"></p></dialog>
+</body>
+</html>

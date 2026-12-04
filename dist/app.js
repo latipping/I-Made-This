@@ -1,0 +1,382 @@
+"use strict";
+
+const types = ["Knitting", "Crochet", "3D printing", "Sewing", "Embroidery", "Quilting", "Papercraft", "Woodworking", "Jewellery", "Painting", "Other"];
+const find = (selector) => document.querySelector(selector);
+const editor = find("#editor");
+const detail = find("#detail");
+const backup = find("#backup");
+const confirmDelete = find("#confirm");
+const form = find("#craft-form");
+const fields = form.elements;
+const cards = find("#cards");
+const filter = find("#filter");
+const search = find("#search");
+const sort = find("#sort");
+const cardUrls = [];
+const dialogUrls = new Map();
+let records = [];
+let current;
+let draft;
+let noticeTimer;
+
+for (const type of types) {
+  filter.add(new Option(type, type));
+  fields.type.add(new Option(type, type));
+}
+
+const db = new Promise((resolve, reject) => {
+  const request = indexedDB.open("i-made-this", 1);
+  request.onupgradeneeded = () => request.result.createObjectStore("crafts", { keyPath: "id" });
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+async function transact(mode, operation) {
+  const connection = await db;
+  return new Promise((resolve, reject) => {
+    const transaction = connection.transaction("crafts", mode);
+    const result = operation(transaction.objectStore("crafts"));
+    transaction.oncomplete = () => resolve(result?.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+function urlFor(blob, owner) {
+  const url = URL.createObjectURL(blob);
+  const urls = owner === cards ? cardUrls : (dialogUrls.get(owner) || []);
+  urls.push(url);
+  if (owner !== cards) dialogUrls.set(owner, urls);
+  return url;
+}
+
+function clearUrls(owner) {
+  const urls = owner === cards ? cardUrls : dialogUrls.get(owner);
+  urls?.splice(0).forEach((url) => URL.revokeObjectURL(url));
+}
+
+function button(label, className, action) {
+  const node = element("button", label, className);
+  node.type = "button";
+  node.addEventListener("click", action);
+  return node;
+}
+
+function render() {
+  const query = search.value.trim().toLocaleLowerCase();
+  const visible = records.filter((craft) =>
+    (!filter.value || craft.type === filter.value) &&
+    [craft.title, craft.recipient].some((value) => value.toLocaleLowerCase().includes(query))
+  );
+  visible.sort((a, b) => {
+    if (sort.value === "title") return a.title.localeCompare(b.title);
+    return sort.value === "old" ? a.created - b.created : b.created - a.created;
+  });
+
+  clearUrls(cards);
+  cards.replaceChildren();
+  for (const craft of visible) {
+    const card = button("", "card", () => showCraft(craft));
+    const photo = element(craft.photo ? "img" : "span", craft.photo ? "" : "✿", craft.photo ? "" : "placeholder");
+    if (craft.photo) {
+      photo.src = urlFor(craft.photo, cards);
+      photo.alt = "";
+      photo.loading = "lazy";
+    } else {
+      photo.setAttribute("aria-hidden", "true");
+    }
+    const body = element("span", "", "card-body");
+    body.append(element("span", craft.type, "tag"), element("span", craft.title, "card-title"));
+    if (craft.recipient) body.append(element("span", "For " + craft.recipient, "recipient"));
+    card.append(photo, body);
+    cards.append(card);
+  }
+
+  const isEmpty = records.length === 0;
+  find("#count").textContent = visible.length === records.length
+    ? records.length + (records.length === 1 ? " craft" : " crafts")
+    : visible.length + " of " + records.length + " crafts";
+  find("#empty").hidden = visible.length > 0;
+  find("#empty-title").textContent = isEmpty ? "Every album starts with one make" : "No matching crafts";
+  find("#empty-copy").textContent = isEmpty
+    ? "Pick a favourite creation and give it a little page of its own."
+    : "Try a different search or craft type.";
+  find("#empty-action").hidden = !isEmpty;
+}
+
+async function refresh() {
+  records = await transact("readonly", (store) => store.getAll());
+  render();
+}
+
+function notify(message) {
+  const toast = find("#toast");
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { toast.hidden = true; }, 4600);
+}
+
+function showCraft(craft) {
+  current = craft;
+  const content = find("#detail-content");
+  const header = element("div", "", "dialog-top");
+  const close = button("×", "close", () => detail.close());
+  close.setAttribute("aria-label", "Close");
+  header.append(element("h2", craft.title), close);
+  content.replaceChildren(header);
+  if (craft.photo) {
+    const photo = element("img", "", "detail-photo");
+    photo.src = urlFor(craft.photo, detail);
+    photo.alt = craft.title;
+    content.append(photo);
+  }
+  content.append(element("p", craft.type, "tag"));
+  if (craft.recipient) content.append(element("p", "Made for " + craft.recipient));
+  if (craft.link) {
+    const link = element("a", "Open saved link");
+    link.href = safeLink(craft.link);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const row = element("p");
+    row.append(link);
+    content.append(row);
+  }
+  if (craft.files.length) {
+    const list = element("ul");
+    for (const file of craft.files) {
+      const link = element("a", file.name);
+      link.href = urlFor(file, detail);
+      link.download = file.name;
+      const row = element("li");
+      row.append(link);
+      list.append(row);
+    }
+    content.append(element("h3", "Attached files"), list);
+  }
+  const actions = element("div", "", "actions");
+  actions.append(
+    button("Delete", "danger", () => {
+      find("#delete-status").textContent = "";
+      confirmDelete.showModal();
+    }),
+    button("Edit craft", "primary", () => {
+      detail.close();
+      openEditor(craft);
+    })
+  );
+  content.append(actions);
+  detail.showModal();
+}
+
+function openEditor(craft) {
+  form.reset();
+  find("#form-error").hidden = true;
+  find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
+  draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
+  for (const key of ["title", "type", "recipient", "link"]) fields[key].value = draft[key] || "";
+  renderAttachments();
+  editor.showModal();
+  fields.title.focus();
+}
+
+function renderAttachments() {
+  const photo = find("#existing-photo");
+  const files = find("#existing-files");
+  clearUrls(editor);
+  photo.replaceChildren();
+  files.replaceChildren();
+  if (draft.photo) {
+    const row = element("div", "", "file-row");
+    const image = element("img");
+    image.src = urlFor(draft.photo, editor);
+    image.alt = "Current photo";
+    row.append(image, button("Remove photo", "subtle", () => {
+      draft.photo = null;
+      renderAttachments();
+    }));
+    photo.append(row);
+  }
+  draft.files.forEach((file, index) => {
+    const row = element("div", "", "file-row");
+    const remove = button("Remove", "subtle", () => {
+      draft.files.splice(index, 1);
+      renderAttachments();
+    });
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    row.append(element("span", file.name), remove);
+    files.append(row);
+  });
+}
+
+function safeLink(value) {
+  if (!value) return "";
+  const candidate = /^[a-z][a-z\d+.-]*:/i.test(value) ? value : "https://" + value;
+  const url = new URL(candidate);
+  if (!["https:", "http:"].includes(url.protocol) || !url.hostname || url.username || url.password) {
+    throw Error("Enter a web address starting with https:// or http://.");
+  }
+  return url.href;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const error = find("#form-error");
+  const submit = form.querySelector("[type=submit]");
+  error.hidden = true;
+  submit.disabled = true;
+  try {
+    const title = fields.title.value.trim();
+    if (!title) throw Error("Enter a title for your craft.");
+    const photo = fields.photo.files[0] || draft.photo;
+    if (photo && !photo.type.startsWith("image/")) throw Error("Choose an image for the photo.");
+    let link;
+    try {
+      link = safeLink(fields.link.value.trim());
+    } catch {
+      throw Error("Enter a valid web address for the link.");
+    }
+    const editing = Boolean(draft.id);
+    await transact("readwrite", (store) => store.put({
+      id: draft.id || crypto.randomUUID(),
+      created: draft.created || Date.now(),
+      title,
+      type: fields.type.value,
+      recipient: fields.recipient.value.trim(),
+      link,
+      photo,
+      files: [...draft.files, ...fields.files.files]
+    }));
+    editor.close();
+    await refresh();
+    notify(editing ? "Craft updated" : "Craft added to your album");
+  } catch (problem) {
+    error.textContent = problem instanceof DOMException
+      ? "This browser couldn’t save the craft. Try a smaller photo or fewer files."
+      : problem.message;
+    error.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+find("#delete").addEventListener("click", async (event) => {
+  const control = event.currentTarget;
+  control.disabled = true;
+  try {
+    await transact("readwrite", (store) => store.delete(current.id));
+    confirmDelete.close();
+    detail.close();
+    await refresh();
+    notify("Craft deleted");
+  } catch {
+    find("#delete-status").textContent = "The craft couldn’t be deleted. Please try again.";
+  } finally {
+    control.disabled = false;
+  }
+});
+
+function encode(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, type: file.type, data: reader.result.split(",")[1] });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function decode(file) {
+  if (!file || typeof file.name !== "string" || typeof file.type !== "string" || typeof file.data !== "string") throw Error();
+  const bytes = Uint8Array.from(atob(file.data), (character) => character.charCodeAt(0));
+  return new File([bytes], file.name, { type: file.type });
+}
+
+find("#backup-open").addEventListener("click", () => {
+  find("#backup-status").textContent = "";
+  backup.showModal();
+});
+
+find("#export").addEventListener("click", async (event) => {
+  const control = event.currentTarget;
+  const status = find("#backup-status");
+  status.textContent = "Preparing backup…";
+  control.disabled = true;
+  try {
+    const all = await transact("readonly", (store) => store.getAll());
+    const crafts = await Promise.all(all.map(async (craft) => ({
+      ...craft,
+      photo: craft.photo ? await encode(craft.photo) : null,
+      files: await Promise.all(craft.files.map(encode))
+    })));
+    const blob = new Blob([JSON.stringify({ app: "I made this", version: 1, crafts })], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = element("a");
+    link.href = url;
+    link.download = "i-made-this-" + new Date().toISOString().slice(0, 10) + ".json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status.textContent = "Backup ready.";
+  } catch {
+    status.textContent = "Couldn’t create a backup. Please try again.";
+  } finally {
+    control.disabled = false;
+  }
+});
+
+find("#import").addEventListener("click", () => find("#backup-file").click());
+find("#backup-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const status = find("#backup-status");
+  status.textContent = "Reading backup…";
+  find("#import").disabled = true;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== "I made this" || data.version !== 1 || !Array.isArray(data.crafts)) throw Error();
+    const crafts = data.crafts.map(({ id, title, type, recipient, link, created, photo, files }) => {
+      if (typeof id !== "string" || !id || typeof title !== "string" || !title.trim() ||
+          !types.includes(type) || typeof recipient !== "string" || typeof link !== "string" ||
+          !Number.isFinite(created) || !Array.isArray(files)) throw Error();
+      const image = photo ? decode(photo) : null;
+      if (image && !image.type.startsWith("image/")) throw Error();
+      return { id, title, type, recipient, link: safeLink(link), created, photo: image, files: files.map(decode) };
+    });
+    let added = 0;
+    await transact("readwrite", (store) => {
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        const existing = new Set(keys.result);
+        for (const craft of crafts) {
+          if (existing.has(craft.id)) continue;
+          store.add(craft);
+          existing.add(craft.id);
+          added++;
+        }
+      };
+    });
+    await refresh();
+    status.textContent = added + (added === 1 ? " craft imported." : " crafts imported.") +
+      (added < crafts.length ? " Existing crafts were kept." : "");
+  } catch {
+    status.textContent = "Couldn’t import this file. Check that it’s an I made this backup and that this browser has space.";
+  } finally {
+    event.target.value = "";
+    find("#import").disabled = false;
+  }
+});
+
+for (const add of document.querySelectorAll(".add")) add.addEventListener("click", () => openEditor());
+for (const close of document.querySelectorAll(".close")) close.addEventListener("click", () => close.closest("dialog").close());
+for (const dialog of [editor, detail]) dialog.addEventListener("close", () => {
+  if (!dialog.open) clearUrls(dialog);
+});
+search.addEventListener("input", render);
+filter.addEventListener("change", render);
+sort.addEventListener("change", render);
+refresh().catch(() => notify("Your album couldn’t open. Check that this browser allows local storage."));
