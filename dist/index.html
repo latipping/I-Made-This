@@ -9,10 +9,10 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="description" content="A little album for the things you make.">
 <title>I made this · My craft album</title>
-<link rel="stylesheet" href="style.css?v=3">
-<script src="app.js?v=3" defer></script>
-<script src="album-pdf.js?v=3" defer></script>
-<script src="album-export.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script src="app.js?v=4" defer></script>
+<script src="album-pdf.js?v=4" defer></script>
+<script src="album-export.js?v=4" defer></script>
 </head>
 <body>
 <header><div class="shell topline">
@@ -25,8 +25,9 @@
 <a href="#export-album">Export</a>
 </nav>
 <main class="shell">
+<p id="storage-error" class="storage-error" role="alert" hidden></p>
 <section id="album" aria-labelledby="album-title">
-<div class="album-toolbar"><div><h1 id="album-title">Done crafts</h1><p id="count" aria-live="polite"></p></div><button class="primary add"><span aria-hidden="true">＋</span> Add a craft</button></div>
+<div class="album-toolbar"><div><h1 id="album-title">Done crafts</h1><p id="count" aria-live="polite">Loading crafts…</p></div><button class="primary add"><span aria-hidden="true">＋</span> Add a craft</button></div>
 <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search your crafts…" aria-label="Search title, recipient or notes"></label><select id="filter" aria-label="Filter by craft type"><option value="">All craft types</option></select><select id="sort" aria-label="Sort crafts"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select></div>
 <div id="cards" class="cards"></div>
 <div class="empty" id="empty" hidden><h3 id="empty-title"></h3><p id="empty-copy" hidden></p></div>
@@ -66,7 +67,7 @@
 </form>
 </dialog>
 <dialog id="detail" aria-labelledby="detail-title"><div id="detail-content"></div></dialog>
-<dialog id="backup" aria-labelledby="settings-title"><div class="dialog-top"><h2 id="settings-title">Settings</h2><button type="button" class="close" aria-label="Close">×</button></div><h3>Album backup</h3><p>Your crafts, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device.</p><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
+<dialog id="backup" aria-labelledby="settings-title"><div class="dialog-top"><h2 id="settings-title">Settings</h2><button type="button" class="close" aria-label="Close">×</button></div><h3>Album backup</h3><p>Your crafts, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device. Clearing website data removes the copy in this browser.</p><p id="storage-protection" role="status" hidden></p><button id="protect-storage" type="button" class="secondary" hidden>Protect browser storage</button><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
 
 <dialog id="confirm"><div class="dialog-top"><h2>Delete this craft?</h2></div><p>Its photo and attached files will be removed from your album.</p><div class="actions"><button class="subtle close">Cancel</button><button class="danger" id="delete">Delete craft</button></div><p id="delete-status" role="alert"></p></dialog>
 </body>

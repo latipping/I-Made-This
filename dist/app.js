@@ -15,6 +15,7 @@ const sort = find("#sort");
 const cardUrls = [];
 const dialogUrls = new Map();
 let records = [];
+let albumLoaded = false;
 let current;
 let draft;
 let noticeTimer;
@@ -93,8 +94,9 @@ function render() {
   const query = search.value.trim().toLocaleLowerCase();
   const page = activePage();
   const planned = page === "planned";
-  const collection = records.filter((craft) => stageOf(craft) === page);
   find("#album-title").textContent = planned ? "Planned crafts" : "Done crafts";
+  if (!albumLoaded) return;
+  const collection = records.filter((craft) => stageOf(craft) === page);
   const visible = collection.filter((craft) =>
     (!filter.value || craft.type === filter.value) &&
     [craft.title, craft.recipient, craft.notes || ""].some((value) => value.toLocaleLowerCase().includes(query))
@@ -141,6 +143,8 @@ function render() {
 
 async function refresh() {
   records = await transact("readonly", (store) => store.getAll());
+  albumLoaded = true;
+  find("#storage-error").hidden = true;
   render();
   document.dispatchEvent(new Event("crafts-updated"));
 }
@@ -262,6 +266,7 @@ function safeLink(value) {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  let savedStage;
   const error = find("#form-error");
   const submit = form.querySelector("[type=submit]");
   error.hidden = true;
@@ -277,7 +282,6 @@ form.addEventListener("submit", async (event) => {
     } catch {
       throw Error("Enter a valid web address for the link.");
     }
-    const editing = Boolean(draft.id);
     const stage = fields.stage.value;
     await transact("readwrite", (store) => store.put({
       id: draft.id || crypto.randomUUID(),
@@ -291,20 +295,28 @@ form.addEventListener("submit", async (event) => {
       photo,
       files: [...draft.files, ...fields.files.files]
     }));
-    editor.close();
-    if (stage !== activePage()) {
-      search.value = filter.value = "";
-      location.hash = stage;
-    }
-    await refresh();
-    notify(editing ? "Craft updated" : "Craft added to your album");
+    savedStage = stage;
   } catch (problem) {
     error.textContent = problem instanceof DOMException
-      ? "This browser couldn’t save the craft. Try a smaller photo or fewer files."
+      ? (problem.name === "QuotaExceededError"
+        ? "This browser is out of storage. Try a smaller photo or fewer files."
+        : "This browser couldn’t save the craft. Check that it allows website storage and try again.")
       : problem.message;
     error.hidden = false;
   } finally {
     submit.disabled = false;
+  }
+
+  if (!savedStage) return;
+  editor.close();
+  // A saved craft can fall outside the search or type filter that was active while editing.
+  search.value = filter.value = "";
+  if (savedStage !== activePage()) location.hash = savedStage;
+  try {
+    await refresh();
+    notify("Craft saved in " + (savedStage === "planned" ? "Planned" : "Done"));
+  } catch {
+    showStorageError("Your craft was saved, but the album couldn’t refresh. Reload this page to see it.");
   }
 });
 
@@ -339,9 +351,45 @@ function decode(file) {
   return new File([bytes], file.name, { type: file.type });
 }
 
-find("#backup-open").addEventListener("click", () => {
+const protectStorage = find("#protect-storage");
+const protectionStatus = find("#storage-protection");
+
+function showStorageError(message) {
+  const warning = find("#storage-error");
+  warning.textContent = message;
+  warning.hidden = false;
+  if (!albumLoaded) find("#count").textContent = "";
+}
+
+find("#backup-open").addEventListener("click", async () => {
   find("#backup-status").textContent = "";
   backup.showModal();
+  if (!navigator.storage?.persist || !navigator.storage?.persisted) return;
+  try {
+    const protectedStorage = await navigator.storage.persisted();
+    protectStorage.hidden = protectedStorage;
+    protectionStatus.hidden = !protectedStorage;
+    protectionStatus.textContent = protectedStorage ? "This browser has granted persistent storage." : "";
+  } catch {
+    protectStorage.hidden = true;
+  }
+});
+
+protectStorage.addEventListener("click", async () => {
+  protectStorage.disabled = true;
+  let protectedStorage = false;
+  try {
+    protectedStorage = await navigator.storage.persist();
+  } catch {
+    // Some browsers restrict persistence in private windows.
+  } finally {
+    protectStorage.disabled = false;
+  }
+  protectStorage.hidden = protectedStorage;
+  protectionStatus.hidden = false;
+  protectionStatus.textContent = protectedStorage
+    ? "This browser has granted persistent storage."
+    : "This browser didn’t grant persistent storage. Download a backup to keep a separate copy.";
 });
 
 find("#export").addEventListener("click", async (event) => {
@@ -426,4 +474,4 @@ window.addEventListener("hashchange", () => {
   renderPage();
 });
 renderPage();
-refresh().catch(() => notify("Your album couldn’t open. Check that this browser allows local storage."));
+refresh().catch(() => showStorageError("The album couldn’t load from this browser. Reload the page and check that website storage is allowed."));

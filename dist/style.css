@@ -63,3 +63,4 @@ button:disabled {opacity:.55; cursor:default}
 }
 
 .selection-top {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.storage-error {background:#f7e5e7;color:#782b37;border:1px solid #e8c3ca;border-radius:8px;padding:12px 14px}
