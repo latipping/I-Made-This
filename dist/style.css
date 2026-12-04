@@ -56,7 +56,27 @@ body {padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 }
 .tabs a:hover,.tabs a[aria-current=page],.tabs button:hover {background:#ede2ec}
 .tab-icon {display:grid; place-items:center; font:600 21px/1 var(--sans); width:28px; height:26px}
-.tab-add .tab-icon {border-radius:50%; background:var(--plum); color:white; width:32px; height:32px; font-size:24px}
+.tab-add .tab-icon {
+  position:relative;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:var(--plum);
+  color:white;
+}
+.tab-add .tab-icon::before,.tab-add .tab-icon::after {
+  content:"";
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:18px;
+  height:2px;
+  border-radius:1px;
+  background:currentColor;
+  transform:translate(-50%,-50%);
+}
+.tab-add .tab-icon::after {transform:translate(-50%,-50%) rotate(90deg)}
+.tab-add:hover .tab-icon {background:#472741}
 #toast {bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
 .settings-button {display:flex; align-items:center; gap:7px; padding-inline:9px}
 .settings-button span {font-size:20px; line-height:1}
