@@ -22,7 +22,8 @@ let noticeTimer;
 const stages = {
   "in-progress": { label: "Work in Progress", heading: "Work in Progress", empty: "No crafts in progress yet" },
   planned: { label: "Planned", heading: "Planned crafts", empty: "No planned crafts yet" },
-  done: { label: "Done", heading: "Done crafts", empty: "No finished crafts yet" }
+  done: { label: "Done", heading: "Done crafts", empty: "No finished crafts yet" },
+  discarded: { label: "Discarded", heading: "Discarded crafts", empty: "No discarded crafts" }
 };
 
 function stageOf(craft) {
@@ -223,7 +224,9 @@ function openEditor(craft) {
   find("#form-error").hidden = true;
   find("#editor-title").textContent = craft ? "Edit craft" : "Add a craft";
   draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
-  fields.stage.value = craft ? stageOf(craft) : (activePage() === "export-album" ? "in-progress" : activePage());
+  const page = activePage();
+  const defaultStage = page === "planned" || page === "done" ? page : "in-progress";
+  fields.stage.value = craft ? stageOf(craft) : defaultStage;
   for (const key of ["title", "type", "recipient", "notes", "link"]) fields[key].value = draft[key] || "";
   renderAttachments();
   editor.showModal();
@@ -365,6 +368,8 @@ function showStorageError(message) {
   warning.hidden = false;
   if (!albumLoaded) find("#count").textContent = "";
 }
+
+find("#discarded-open").addEventListener("click", () => backup.close());
 
 find("#backup-open").addEventListener("click", async () => {
   find("#backup-status").textContent = "";
