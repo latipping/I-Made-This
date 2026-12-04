@@ -62,7 +62,7 @@
       label.append(checkbox, description);
       list.append(label);
     }
-    if (!visible.length) list.append(element("p", records.length ? "No crafts match these filters." : "Add a craft to make your first album."));
+    if (!visible.length) list.append(element("p", records.length ? "No projects match these filters." : "Add a project to make your first album."));
     updateControls();
   }
 
@@ -103,7 +103,7 @@
     const run = new AbortController();
     generation = run;
     updateControls();
-    const bookTitle = title.value.trim() || "My craft album";
+    const bookTitle = title.value.trim() || "My project album";
     status.textContent = "Preparing PDF…";
     try {
       const result = await CraftAlbumPDF.generate({
@@ -113,7 +113,7 @@
         }
       });
       if (generation !== run) return;
-      const basename = bookTitle.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim() || "My craft album";
+      const basename = bookTitle.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim() || "My project album";
       pdfFile = new File([result.blob], basename + ".pdf", { type: "application/pdf" });
       pdfUrl = URL.createObjectURL(pdfFile);
       view.href = download.href = pdfUrl;
@@ -123,7 +123,7 @@
       status.textContent = "PDF ready · " + result.pages + " pages" +
         (result.unreadable ? " · " + result.unreadable + " photo(s) couldn’t be rendered." : "");
     } catch {
-      if (generation === run) status.textContent = "Couldn’t create the PDF. Try exporting fewer crafts or turning off photos.";
+      if (generation === run) status.textContent = "Couldn’t create the PDF. Try exporting fewer projects or turning off photos.";
     } finally {
       if (generation === run) {
         generation = null;
@@ -135,7 +135,7 @@
   share.addEventListener("click", async () => {
     if (!pdfFile) return;
     try {
-      await navigator.share({ title: title.value.trim() || "My craft album", files: [pdfFile] });
+      await navigator.share({ title: title.value.trim() || "My project album", files: [pdfFile] });
     } catch (error) {
       if (error.name !== "AbortError") status.textContent = "Sharing is unavailable. You can still open or download the PDF.";
     }

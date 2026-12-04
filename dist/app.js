@@ -21,10 +21,10 @@ let craftToDelete;
 let draft;
 let noticeTimer;
 const stages = {
-  "in-progress": { label: "Work in Progress", heading: "Work in Progress", empty: "No crafts in progress yet" },
-  planned: { label: "Planned", heading: "Planned crafts", empty: "No planned crafts yet" },
-  done: { label: "Done", heading: "Done crafts", empty: "No finished crafts yet" },
-  discarded: { label: "Discarded", heading: "Discarded crafts", empty: "No discarded crafts" }
+  "in-progress": { label: "Work in Progress", heading: "Work in Progress", empty: "No projects in progress yet" },
+  planned: { label: "Planned", heading: "Planned projects", empty: "No planned projects yet" },
+  done: { label: "Done", heading: "Completed projects", empty: "No completed projects yet" },
+  discarded: { label: "Discarded", heading: "Discarded projects", empty: "No discarded projects" }
 };
 
 function stageOf(craft) {
@@ -142,12 +142,12 @@ function render() {
 
   const isEmpty = collection.length === 0;
   find("#count").textContent = visible.length === collection.length
-    ? collection.length + (collection.length === 1 ? " craft" : " crafts")
-    : visible.length + " of " + collection.length + " crafts";
+    ? collection.length + (collection.length === 1 ? " project" : " projects")
+    : visible.length + " of " + collection.length + " projects";
   find("#empty").hidden = visible.length > 0;
   find("#empty-title").textContent = isEmpty
     ? stages[page].empty
-    : "No matching crafts";
+    : "No matching projects";
   find("#empty-copy").hidden = isEmpty;
   find("#empty-copy").textContent = "Try a different search or craft type.";
 }
@@ -310,7 +310,7 @@ form.addEventListener("submit", async (event) => {
     error.textContent = problem instanceof DOMException
       ? (problem.name === "QuotaExceededError"
         ? "This browser is out of storage. Try a smaller photo or fewer files."
-        : "This browser couldn’t save the craft. Check that it allows website storage and try again.")
+        : "This browser couldn’t save the project. Check that it allows website storage and try again.")
       : problem.message;
     error.hidden = false;
   } finally {
@@ -324,9 +324,9 @@ form.addEventListener("submit", async (event) => {
   if (savedStage !== activePage()) location.hash = savedStage;
   try {
     await refresh();
-    notify("Craft saved in " + stages[savedStage].label);
+    notify("Project saved in " + stages[savedStage].label);
   } catch {
-    showStorageError("Your craft was saved, but the album couldn’t refresh. Reload this page to see it.");
+    showStorageError("Your project was saved, but the album couldn’t refresh. Reload this page to see it.");
   }
 });
 
@@ -364,7 +364,7 @@ find("#delete").addEventListener("click", async (event) => {
     await refresh();
     notify("Project deleted");
   } catch {
-    showStorageError("The craft was deleted, but the album couldn’t refresh. Reload this page to update the list.");
+    showStorageError("The project was deleted, but the album couldn’t refresh. Reload this page to update the list.");
   }
 });
 
@@ -485,8 +485,8 @@ find("#backup-file").addEventListener("change", async (event) => {
       };
     });
     await refresh();
-    status.textContent = added + (added === 1 ? " craft imported." : " crafts imported.") +
-      (added < crafts.length ? " Existing crafts were kept." : "");
+    status.textContent = added + (added === 1 ? " project imported." : " projects imported.") +
+      (added < crafts.length ? " Existing projects were kept." : "");
   } catch {
     status.textContent = "Couldn’t import this file. Check that it’s an I made this backup and that this browser has space.";
   } finally {

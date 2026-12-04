@@ -7,12 +7,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="A little album for the things you make.">
-<title>I made this · My craft album</title>
+<meta name="description" content="An album for your handmade projects.">
+<title>I made this · My project album</title>
 <link rel="stylesheet" href="style.css?v=11">
-<script src="app.js?v=10" defer></script>
-<script src="album-pdf.js?v=6" defer></script>
-<script src="album-export.js?v=6" defer></script>
+<script src="app.js?v=12" defer></script>
+<script src="album-pdf.js?v=12" defer></script>
+<script src="album-export.js?v=12" defer></script>
 </head>
 <body>
 <header><div class="shell topline">
@@ -23,17 +23,17 @@
 <main class="shell">
 <p id="storage-error" class="storage-error" role="alert" hidden></p>
 <section id="album" aria-labelledby="album-title">
-<div class="album-toolbar"><div><h1 id="album-title">Work in Progress</h1><p id="count" aria-live="polite">Loading crafts…</p></div><button type="button" class="primary add" aria-label="Add a project to this collection">Add a project</button></div>
-<div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search your crafts…" aria-label="Search title, recipient or notes"></label><select id="filter" aria-label="Filter by craft type"><option value="">All craft types</option></select><select id="sort" aria-label="Sort crafts"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select></div>
+<div class="album-toolbar"><div><h1 id="album-title">Work in Progress</h1><p id="count" aria-live="polite">Loading projects…</p></div><button type="button" class="primary add" aria-label="Add a project to this collection">Add a project</button></div>
+<div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search your projects…" aria-label="Search title, recipient or notes"></label><select id="filter" aria-label="Filter by craft type"><option value="">All craft types</option></select><select id="sort" aria-label="Sort projects"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select></div>
 <div id="cards" class="cards"></div>
 <div class="empty" id="empty" hidden><h3 id="empty-title"></h3><p id="empty-copy" hidden></p></div>
 </section>
 <section id="album-export" class="export-panel" aria-labelledby="album-export-title" hidden>
 <h1 id="album-export-title">Export album</h1>
-<label class="export-field">Album title <input id="book-title" value="My craft album" maxlength="120"></label>
-<div class="columns"><label class="export-field">Include crafts <select id="book-stage" aria-label="Include crafts"><option value="done">Done</option><option value="in-progress">Work in Progress</option><option value="planned">Planned</option><option value="discarded">Discarded</option><option value="">All statuses</option></select></label><label class="export-field">Craft type <select id="book-filter" aria-label="Craft type"><option value="">All craft types</option></select></label></div>
+<label class="export-field">Album title <input id="book-title" value="My project album" maxlength="120"></label>
+<div class="columns"><label class="export-field">Include projects <select id="book-stage" aria-label="Include projects"><option value="done">Done</option><option value="in-progress">Work in Progress</option><option value="planned">Planned</option><option value="discarded">Discarded</option><option value="">All statuses</option></select></label><label class="export-field">Craft type <select id="book-filter" aria-label="Craft type"><option value="">All craft types</option></select></label></div>
 <div class="selection-top"><p id="book-count" aria-live="polite"></p><button class="subtle" id="book-select" type="button">Clear selection</button></div>
-<div id="book-crafts" role="group" aria-label="Crafts to export"></div>
+<div id="book-crafts" role="group" aria-label="Projects to export"></div>
 <section class="pdf-options" aria-labelledby="pdf-options-title">
 <h2 id="pdf-options-title">PDF options</h2>
 <label class="book-toggle">
@@ -64,7 +64,7 @@
 <div class="dialog-top"><h2 id="editor-title">Add a project</h2><button type="button" class="close" aria-label="Close">×</button></div>
 <label>Project name <input name="title" required maxlength="120" placeholder="e.g. Lavender jumper"></label>
 <div class="columns"><label>Craft type <select name="type" aria-label="Craft type" required><option value="">Choose a craft type</option></select></label><label>Recipient <input name="recipient" maxlength="120" placeholder="e.g. Mum"></label></div>
-<label>Status <select name="stage" aria-label="Craft status"><option value="in-progress">Work in Progress</option><option value="done">Done</option><option value="planned">Planned</option><option value="discarded">Discarded</option></select></label>
+<label>Status <select name="stage" aria-label="Project status"><option value="in-progress">Work in Progress</option><option value="done">Done</option><option value="planned">Planned</option><option value="discarded">Discarded</option></select></label>
 <label>Photo <input name="photo" type="file" accept="image/*"></label>
 <div id="existing-photo"></div>
 <label>Notes <textarea name="notes" maxlength="2000" rows="3" placeholder="A stitch you learned, a yarn you loved, or the story behind this make."></textarea></label>
@@ -76,7 +76,7 @@
 </form>
 </dialog>
 <dialog id="detail" aria-labelledby="detail-title"><div id="detail-content"></div></dialog>
-<dialog id="backup" aria-labelledby="settings-title"><div class="dialog-top"><h2 id="settings-title">Settings</h2><button type="button" class="close" aria-label="Close">×</button></div><p><a id="discarded-open" href="#discarded">View discarded crafts</a></p><h3>Album backup</h3><p>Your crafts, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device. Clearing website data removes the copy in this browser.</p><p id="storage-protection" role="status" hidden></p><button id="protect-storage" type="button" class="secondary" hidden>Protect browser storage</button><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
+<dialog id="backup" aria-labelledby="settings-title"><div class="dialog-top"><h2 id="settings-title">Settings</h2><button type="button" class="close" aria-label="Close">×</button></div><p><a id="discarded-open" href="#discarded">View discarded projects</a></p><h3>Album backup</h3><p>Your projects, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device. Clearing website data removes the copy in this browser.</p><p id="storage-protection" role="status" hidden></p><button id="protect-storage" type="button" class="secondary" hidden>Protect browser storage</button><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
 
 <dialog id="confirm" aria-labelledby="delete-title" aria-describedby="delete-description"><div class="dialog-top"><h2 id="delete-title">Delete project?</h2></div><p id="delete-description"></p><div class="actions"><button class="subtle close" id="cancel-delete" autofocus>Cancel</button><button class="danger" id="delete">Delete project</button></div><p id="delete-status" role="alert"></p></dialog>
 </body>

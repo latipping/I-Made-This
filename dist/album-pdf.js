@@ -173,7 +173,7 @@ const CraftAlbumPDF = (() => {
         text(line, 62, titleY, titleFont, "#fffaf8");
         titleY += titleSize * 1.2;
       }
-      text(crafts.length + (crafts.length === 1 ? " handmade craft" : " handmade crafts"),
+      text(crafts.length + (crafts.length === 1 ? " handmade project" : " handmade projects"),
         62, titleY + 27, "16px Arial", "#eddaea");
       await finish(true);
 
