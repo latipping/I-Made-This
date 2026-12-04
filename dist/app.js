@@ -225,7 +225,7 @@ function openEditor(craft) {
   find("#form-error").hidden = true;
   find("#editor-title").textContent = craft ? "Edit project" : "Add a project";
   editorDelete.hidden = !craft;
-  draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null, recipient: "Louise" };
+  draft = craft ? { ...craft, files: [...craft.files] } : { files: [], photo: null };
   const page = activePage();
   const defaultStage = page === "planned" || page === "done" ? page : "in-progress";
   fields.stage.value = craft ? stageOf(craft) : defaultStage;
