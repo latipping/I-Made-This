@@ -509,4 +509,6 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 renderPage();
-refresh().catch(() => showStorageError("The album couldn’t load from this browser. Reload the page and check that website storage is allowed."));
+refresh()
+  .catch(() => showStorageError("The album couldn’t load from this browser. Reload the page and check that website storage is allowed."))
+  .finally(() => document.documentElement.removeAttribute("data-starting"));

@@ -9,12 +9,46 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=14">
 <meta name="description" content="An album for your handmade projects.">
 <title>I made this · My project album</title>
-<link rel="stylesheet" href="style.css?v=17">
-<script src="app.js?v=16" defer></script>
+<style>
+  #startup-splash {display:none}
+  [data-starting] #application {visibility:hidden}
+  [data-starting] #startup-splash {
+    position:fixed;
+    inset:0;
+    z-index:3;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    background:#f8f7f9;
+    text-align:center;
+  }
+</style>
+<script>
+  document.documentElement.dataset.starting = "";
+  setTimeout(() => {
+    if (!document.documentElement.hasAttribute("data-starting")) return;
+    document.documentElement.removeAttribute("data-starting");
+    const warning = document.getElementById("storage-error");
+    if (!warning) return;
+    warning.textContent = "The app is taking longer to open. Reload the page if your projects don’t appear.";
+    warning.hidden = false;
+  }, 10000);
+</script>
+<link rel="stylesheet" href="style.css?v=18">
+<script src="app.js?v=18" defer></script>
 <script src="album-pdf.js?v=13" defer></script>
 <script src="album-export.js?v=12" defer></script>
 </head>
 <body>
+<div id="startup-splash" role="status" aria-atomic="true">
+<div class="splash-content">
+<img src="icon-192.png?v=14" width="88" height="88" alt="" fetchpriority="high">
+<p class="splash-name">I made this</p>
+<p class="splash-status">Loading projects…</p>
+<span class="splash-progress" aria-hidden="true"></span>
+</div>
+</div>
+<div id="application">
 <header><div class="shell topline">
 <a class="brand" href="./"><img class="brand-icon" src="icon-192.png?v=14" width="34" height="34" alt=""><span>I made this</span></a>
 <button class="subtle settings-button" id="backup-open"><span aria-hidden="true">⚙</span> Settings</button>
@@ -79,5 +113,6 @@
 <dialog id="backup" aria-labelledby="settings-title"><div class="dialog-top"><h2 id="settings-title">Settings</h2><button type="button" class="close" aria-label="Close">×</button></div><p><a id="discarded-open" href="#discarded">View discarded projects</a></p><h3>Album backup</h3><p>Your projects, photos and files are saved in this browser. Download a backup to keep a copy or move your album to another device. Clearing website data removes the copy in this browser.</p><p id="storage-protection" role="status" hidden></p><button id="protect-storage" type="button" class="secondary" hidden>Protect browser storage</button><div class="actions"><button id="import" class="subtle">Import backup</button><button id="export" class="primary">Download backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status"></p></dialog>
 
 <dialog id="confirm" aria-labelledby="delete-title" aria-describedby="delete-description"><div class="dialog-top"><h2 id="delete-title">Delete project?</h2></div><p id="delete-description"></p><div class="actions"><button class="subtle close" id="cancel-delete" autofocus>Cancel</button><button class="danger" id="delete">Delete project</button></div><p id="delete-status" role="alert"></p></dialog>
+</div>
 </body>
 </html>

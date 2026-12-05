@@ -152,3 +152,34 @@ body {padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 
 .selection-top {display:flex; align-items:center; justify-content:space-between; gap:8px}
 .storage-error {background:#f7e5e7;color:#782b37;border:1px solid #e8c3ca;border-radius:8px;padding:12px 14px}
+
+.splash-content {display:grid; justify-items:center}
+.splash-content img {display:block; border-radius:23px}
+.splash-name {
+  margin:20px 0 4px;
+  color:var(--plum);
+  font:700 clamp(30px,8vw,42px)/1.1 var(--sans);
+  letter-spacing:-.04em;
+}
+.splash-status {margin:0; color:var(--muted); font-size:.9375rem}
+.splash-progress {
+  width:60px;
+  height:3px;
+  overflow:hidden;
+  margin-top:18px;
+  border-radius:999px;
+  background:#ede2ec;
+}
+.splash-progress::before {
+  content:"";
+  display:block;
+  width:50%;
+  height:100%;
+  border-radius:inherit;
+  background:var(--plum);
+  animation:splash-loading 1.2s ease-in-out infinite alternate;
+}
+@keyframes splash-loading {to {transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce) {
+  .splash-progress::before {animation:none; transform:translateX(50%)}
+}
